@@ -1,0 +1,45 @@
+name: Clip YouTube link
+
+# Paste a link: Actions > "Clip YouTube link" > Run workflow (or `gh workflow run clip.yml -f url=...`),
+# or add a line "<url> [credit]" to links.txt and push. The Reels land in queue/ and post.yml posts them.
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "YouTube link", required: true }
+      credit: { description: "Credit @name (optional)", required: false, default: "" }
+      clips: { description: "How many Reels", required: false, default: "10" }
+      dry_run: { description: "Test: don't queue, upload the Reels as an artifact", type: boolean, default: false }
+  push:
+    branches: [main]
+    paths: [links.txt]
+
+concurrency: { group: clip, cancel-in-progress: false }
+permissions: { contents: write }
+
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2  # yt-dlp needs a JS runtime for YouTube
+        with: { deno-version: v2.x }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+          pip install -q -U "yt-dlp[default]" pillow
+      - name: Clip
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
+          CLIPS: ${{ inputs.clips }}
+          URL: ${{ inputs.url }}
+          CREDIT: ${{ inputs.credit }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$URL" ]; then python -u scripts/clip.py "$URL" "$CREDIT"; else python -u scripts/clip.py --links; fi
+      - if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with: { name: reels, path: "queue/r*.*", retention-days: 3 }

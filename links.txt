@@ -1,0 +1,1 @@
+# One YouTube link per line, optional credit name after a space. Pushing this file clips the new lines.
