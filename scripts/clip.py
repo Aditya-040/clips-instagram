@@ -148,7 +148,7 @@ def voiceover(reel, text):
 def cover(reel, out, game, words):
     """Punched-up teaser frame + big game label + cover text."""
     from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
-    frame = reel.with_suffix(".jpg")
+    frame = reel.with_suffix(".frame.jpg")
     run("ffmpeg", "-y", "-v", "error", "-ss", "1.5", "-i", str(reel), "-frames:v", "1", "-q:v", "2", str(frame))
     img = Image.open(frame).convert("RGB").resize((1080, 1920))
     img = ImageEnhance.Color(ImageEnhance.Contrast(img).enhance(1.25)).enhance(1.35)
@@ -214,7 +214,7 @@ def clip(url, credit=""):
         if m.get("voiceover"):
             voiceover(reel, m["voiceover"])
         cover(reel, ROOT / "queue" / f"{rid}.jpg", m.get("game") or "", m.get("cover") or "")
-        for tmp in (reel.with_suffix(".wav"), reel.with_suffix(".jpg")):
+        for tmp in (reel.with_suffix(".wav"), reel.with_suffix(".frame.jpg")):
             tmp.unlink(missing_ok=True)
         caption = with_credit(m["caption"], credit) if credit else m["caption"]
         new.append({"id": rid, "video": f"queue/{rid}.mp4", "cover": f"queue/{rid}.jpg", "caption": caption,
