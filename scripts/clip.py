@@ -83,7 +83,10 @@ def ytdlp(*args):
         p = WORK / "cookies.txt"
         p.write_text(os.environ["YOUTUBE_COOKIES"])
         cookies = ["--cookies", str(p)]
-    return run("yt-dlp", "--no-playlist", "--no-warnings", *cookies, *args, capture_output=True, text=True).stdout
+    r = subprocess.run(["yt-dlp", "--no-playlist", "--no-warnings", *cookies, *args], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit("yt-dlp: " + r.stderr.strip()[-800:])
+    return r.stdout
 
 
 def duration(path):
