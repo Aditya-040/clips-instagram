@@ -153,8 +153,9 @@ async function youtube(post) {
     headers: { Authorization: `Bearer ${tok.access_token}`, "Content-Type": "application/json; charset=UTF-8",
                "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": String(video.length) },
     body: JSON.stringify({
-      snippet: { title, description: clean(post.caption) + "\n\n#Shorts", tags, categoryId: "20" }, // 20 = Gaming
-      status: { privacyStatus: "public", selfDeclaredMadeForKids: false } }) });
+      snippet: { title, description: clean(post.caption) + "\n\n#Shorts", tags, categoryId: post.category || "20" }, // 20 = Gaming
+      status: { privacyStatus: "public", selfDeclaredMadeForKids: false,
+                containsSyntheticMedia: !!post.synthetic } }) }); // YouTube's "altered content" label
   if (!init.ok) throw new Error(`upload start ${init.status}: ${(await init.text()).slice(0, 300)}`);
   const up = await fetch(init.headers.get("location"), { method: "PUT", headers: { "Content-Type": "video/mp4" }, body: video });
   const j = await up.json();
