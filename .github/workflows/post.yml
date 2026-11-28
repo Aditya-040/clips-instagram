@@ -18,7 +18,7 @@ on:
       per_day:
         description: "Reels allowed per posting day"
         type: number
-        default: 10
+        default: 24
       dry_run:
         description: "Dry run (show what would be posted, don't post)"
         type: boolean
@@ -40,8 +40,8 @@ env:
   # 46/day keeps under Instagram's 50-posts-per-24h API limit
   # insights: hourly posting with near-identical Reels stalled every post at ~110 reach. One every 2 h, 10 per
   # posting day (from 6 AM IST), so nothing goes out in the dead hours of the night.
-  POSTS_PER_DAY: ${{ inputs.per_day || 10 }}
-  SLOT: 7200
+  POSTS_PER_DAY: ${{ inputs.per_day || 24 }}
+  SLOT: 3600
   # a manual run posts right away; chained/cron/push runs wait for the next slot (no double post)
   WAIT_FIRST: ${{ github.event_name != 'workflow_dispatch' || inputs.chain }}
 
