@@ -175,6 +175,13 @@ async function youtube(post) {
   const up = await fetch(init.headers.get("location"), { method: "PUT", headers: { "Content-Type": "video/mp4" }, body: video });
   const j = await up.json();
   if (!up.ok) throw new Error(`upload ${up.status}: ${JSON.stringify(j.error || j).slice(0, 300)}`);
+  if (!shorts && post.cover && existsSync(post.cover)) { // custom thumbnail (needs a verified channel)
+    const t = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${j.id}`, {
+      method: "POST", headers: { Authorization: `Bearer ${tok.access_token}`, "Content-Type": "image/jpeg" },
+      body: readFileSync(post.cover) });
+    if (t.ok) console.log("🖼️ Thumbnail set.");
+    else warn(`thumbnail not set (${t.status}): ${(await t.text()).slice(0, 200)}`);
+  }
   return { id: j.id, privacy: j.status?.privacyStatus };
 }
 
