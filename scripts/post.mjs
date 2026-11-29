@@ -151,7 +151,8 @@ async function youtube(post) {
   console.log(`::add-mask::${tok.access_token}`);
   const clean = (s) => s.replace(/[<>]/g, ""); // YouTube rejects angle brackets in titles/descriptions
   const lines = post.caption.split("\n").map((s) => s.trim()).filter(Boolean);
-  const title = clean(lines[0].replace(/#\S+/g, "").trim()).slice(0, 90).trim() + " #Shorts";
+  const shorts = post.short !== false; // landscape stories longer than 3 minutes are not Shorts
+  const title = clean(lines[0].replace(/#\S+/g, "").trim()).slice(0, 90).trim() + (shorts ? " #Shorts" : "");
   // SEO: content keywords + hashtags as tags. Tags are searchable but never shown to viewers.
   const tags = [];
   for (const t of [...(post.keywords || []), ...[...post.caption.matchAll(/#(\w+)/g)].map((m) => m[1])]) {
@@ -167,7 +168,7 @@ async function youtube(post) {
     headers: { Authorization: `Bearer ${tok.access_token}`, "Content-Type": "application/json; charset=UTF-8",
                "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": String(video.length) },
     body: JSON.stringify({
-      snippet: { title, description: clean(post.caption) + "\n\n#Shorts", tags, categoryId: post.category || "20" }, // 20 = Gaming
+      snippet: { title, description: clean(post.caption) + (shorts ? "\n\n#Shorts" : ""), tags, categoryId: post.category || "20" }, // 20 = Gaming
       status: { privacyStatus: "public", selfDeclaredMadeForKids: false,
                 containsSyntheticMedia: !!post.synthetic } }) }); // YouTube's "altered content" label
   if (!init.ok) throw new Error(`upload start ${init.status}: ${(await init.text()).slice(0, 300)}`);

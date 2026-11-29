@@ -9,6 +9,7 @@ ffmpeg cuts: 3 s teaser + clip, 1080x1920, voiceover over ducked game audio. pos
 Env: GEMINI_API_KEY; optional GEMINI_MODEL, TTS_MODEL, CLIPS, YOUTUBE_COOKIES (cookies.txt text).
 """
 import base64
+import http.client
 import json
 import os
 import pathlib
@@ -60,21 +61,23 @@ def run(*cmd, **kw):
     return subprocess.run(cmd, check=True, **kw)
 
 
-def gemini(model, parts, config):
-    for wait in (30, 90, 180, 0):  # 503 "high demand" passes within minutes; 429 = no quota, don't retry
+def gemini(model, parts, config, waits=(30, 90, 180, 0)):
+    for wait in waits:  # 503 "high demand" passes within minutes; 429 = no quota, don't retry
         req = urllib.request.Request(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             json.dumps({"contents": [{"parts": parts}], "generationConfig": config}).encode(),
             {"Content-Type": "application/json", "x-goog-api-key": KEY})
         try:
-            with urllib.request.urlopen(req, timeout=900) as r:
+            with urllib.request.urlopen(req, timeout=600) as r:
                 return json.loads(r.read())["candidates"][0]["content"]["parts"]
         except urllib.error.HTTPError as e:
-            msg = f"{model} -> {e.code}: {e.read().decode()[:300]}"
-            if not wait or e.code not in (500, 503):
-                raise SystemExit(msg)
-            print(f"  Gemini busy, retrying in {wait}s")
-            time.sleep(wait)
+            msg, retry = f"{model} -> {e.code}: {e.read().decode()[:300]}", e.code in (500, 503)
+        except (OSError, http.client.HTTPException) as e:  # dropped connection or timeout
+            msg, retry = f"{model} -> {e!r}", True
+        if not wait or not retry:
+            raise SystemExit(msg)
+        print(f"  Gemini busy, retrying in {wait}s")
+        time.sleep(wait)
 
 
 def ytdlp(*args):

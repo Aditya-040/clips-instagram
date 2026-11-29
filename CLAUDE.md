@@ -53,3 +53,12 @@ from the video title + clip; the hook line always names the game and the hashtag
 
 When the action warns "Only N Reel(s) left", run `autopost.py` with a new link. Posted videos stay in
 git history; if the repo grows past ~1 GB, squash history or start a fresh repo.
+
+## Story videos (own images + voice), no PC needed
+`gh workflow run story.yml -f folder=<Google Drive folder link>` (images + one audio file, optional
+script.txt; shared "Anyone with the link"; max 50 files). The result is `drafts/<id>.mp4` for review.
+Post it only when the user says so: `gh workflow run story.yml -f publish=<id|latest>` (Instagram +
+YouTube; works while post.yml is disabled). `-f post_now=true` with `folder` skips the review.
+If only the YouTube upload failed: put the video back in queue/ and run post.yml with
+`-f force=true -f youtube_only=<id>`.
+

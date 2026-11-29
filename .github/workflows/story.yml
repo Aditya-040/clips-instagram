@@ -1,0 +1,54 @@
+name: Make story video
+
+# Put the images + one voice file (optional script.txt) in a Google Drive folder shared as
+# "Anyone with the link", then run with that link. The video lands in drafts/ for you to check.
+# Run again with "publish" = the draft id (or "latest") to post it to Instagram and YouTube.
+on:
+  workflow_dispatch:
+    inputs:
+      folder: { description: "Google Drive folder link (images + voice)", required: false, default: "" }
+      publish: { description: "Post a draft now: its id (r123) or latest", required: false, default: "" }
+      post_now: { description: "Post right after making it (no preview)", type: boolean, default: false }
+
+concurrency: { group: instagram-post, cancel-in-progress: false }
+permissions: { contents: write }
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: |
+          git config user.name "clips-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Make the video
+        if: ${{ inputs.folder != '' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FOLDER: ${{ inputs.folder }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core libfribidi0 > /dev/null
+          pip install -q pillow faster-whisper gdown
+          python -u scripts/story.py "$FOLDER"
+      - name: Post
+        if: ${{ inputs.publish != '' || inputs.post_now }}
+        env:
+          GEMINI_API_KEY: unused
+          DRAFT: ${{ inputs.publish || 'latest' }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          FORCE: "true"
+        run: |
+          python -u scripts/story.py --publish "$DRAFT"
+          rc=0; node scripts/post.mjs || rc=$?
+          git add -A state queue
+          git diff --cached --quiet || (git commit -qm "Posted story" && git pull -q --rebase && git push -q)
+          exit $rc
