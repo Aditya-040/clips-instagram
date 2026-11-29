@@ -80,6 +80,8 @@ async function refreshToken() {
 }
 
 async function main() {
+  const only = clean(process.env.YOUTUBE_ONLY); // retry one posted Reel's YouTube upload, Instagram untouched
+  if (only) return youtubeOnly(only);
   const daysSinceRefresh = state.lastRefresh ? (Date.parse(todayIST) - Date.parse(state.lastRefresh)) / 864e5 : 99;
   if (!DRY && daysSinceRefresh >= 7) await refreshToken();
 
@@ -124,6 +126,18 @@ async function main() {
   if (cover.cover_url) rmSync(post.cover);
   save();
   if (left < 3) warn(`Only ${left} Reel(s) left in the queue.`);
+}
+
+async function youtubeOnly(id) {
+  const post = manifest.find((p) => p.id === id), entry = state.posted.find((p) => p.id === id);
+  if (!post || !entry || entry.youtube) fail(`${id}: not a posted Reel without a YouTube copy.`);
+  const yt = await youtube(post);
+  if (!yt) fail("YouTube secrets are missing.");
+  entry.youtube = yt.id;
+  console.log(`▶️ YouTube Short https://youtube.com/shorts/${yt.id} (${yt.privacy})`);
+  rmSync(post.video);
+  if (post.cover) rmSync(post.cover, { force: true });
+  save();
 }
 
 // Same video as a YouTube Short. Needs secrets YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN

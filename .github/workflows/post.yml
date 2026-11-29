@@ -23,6 +23,10 @@ on:
         description: "Dry run (show what would be posted, don't post)"
         type: boolean
         default: false
+      youtube_only:
+        description: "Only upload this already-posted Reel id to YouTube (its video must be back in queue/); use with force"
+        required: false
+        default: ""
       chain:
         description: "Started by the previous run (waits for the next slot first)"
         type: boolean
@@ -65,6 +69,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           FORCE: ${{ inputs.force }}
+          YOUTUBE_ONLY: ${{ inputs.youtube_only }}
           DRY_RUN: ${{ inputs.dry_run }}
           GH_TOKEN: ${{ github.token }}
         run: |
