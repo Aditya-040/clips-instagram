@@ -1,0 +1,41 @@
+name: YouTube retry
+
+# Uploads the posted Reels that YouTube refused (daily upload limit) once the limit has reset.
+# An id is done when its mp4 is gone from queue/. Order matters: the long video goes first.
+on:
+  schedule:
+    - cron: "30 8,11,14,17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-post
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Upload what is still waiting
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          FORCE: "true"
+        run: |
+          git config user.name "clips-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for id in r138 r139 r140 r141 r142 r143 r135 r136 r137; do
+            [ -f queue/$id.mp4 ] || continue
+            YOUTUBE_ONLY=$id node scripts/post.mjs || { echo "stopped at $id (limit?)"; break; }
+            git add -A state queue
+            git diff --cached --quiet || (git commit -qm "YouTube upload $id" && git pull -q --rebase origin main && git push -q)
+          done
